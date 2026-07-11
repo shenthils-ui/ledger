@@ -1,0 +1,33 @@
+{
+  "name": "ledger",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Local-first, privacy-first family budgeting app. One codebase, two builds: local server (Windows) and standalone PWA (Android).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:standalone": "vite build --mode standalone",
+    "serve": "node server/index.js",
+    "start": "npm run build && node server/index.js",
+    "verify": "node scripts/verify.mjs",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "express": "^4.21.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.0",
+    "sql.js": "^1.13.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "playwright-core": "^1.49.1",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "vite": "^5.4.11",
+    "vite-plugin-pwa": "^0.21.1"
+  }
+}
