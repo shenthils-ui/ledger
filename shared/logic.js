@@ -293,9 +293,15 @@ export function previewImport(db, { text, mapping, limit = 10 }) {
     category_name: r.category_name,
     error: r.error || null,
   }));
+  const columnCount = Math.max(
+    header ? header.length : 0,
+    ...rows.slice(0, 20).map((r) => r.raw.length),
+    0,
+  );
   return {
     header,
     preview,
+    column_count: columnCount,
     total_rows: rows.length,
     error_rows: rows.filter((r) => r.error).length,
   };

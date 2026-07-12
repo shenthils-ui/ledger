@@ -1,0 +1,8 @@
+{
+  "export": "restock_purchases",
+  "purchases": [
+    { "date": "2026-07-03", "item_name": "Milk", "item_category": "Dairy", "qty": 2, "unit": "l", "price_cents": 2500, "store": "Colruyt", "device": "phone-a" },
+    { "date": "2026-07-03", "item_name": "Bread", "item_category": "Bakery", "qty": 1, "unit": "pc", "price_cents": 3200, "store": "Colruyt", "device": "phone-a" },
+    { "date": "2026-07-03", "item_name": "Cheese", "item_category": "Dairy", "qty": 1, "unit": "pc", "price_cents": 3000, "store": "Colruyt", "device": "phone-a" }
+  ]
+}
