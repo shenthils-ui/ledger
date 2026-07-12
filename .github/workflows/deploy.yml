@@ -2,9 +2,7 @@ name: Deploy PWA to GitHub Pages
 
 on:
   push:
-    # main is the long-term home; the claude/* branch deploys too while it is
-    # the repository's only (default) branch — remove it once main exists.
-    branches: [main, claude/new-session-ho4gw5]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
