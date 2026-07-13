@@ -39,12 +39,6 @@ export default function Register() {
 
   useEffect(() => { load(); }, [load]);
 
-  // a changed filter invalidates the selection (rows may no longer be visible)
-  useEffect(() => {
-    setSelected(new Set());
-    setLimit(500);
-  }, [filters.account_id, filters.owner_label, filters.category_id, filters.month, debouncedSearch]);
-
   const owners = useMemo(
     () => [...new Set(boot.accounts.map((a) => a.owner_label).filter(Boolean))],
     [boot.accounts],
@@ -92,7 +86,13 @@ export default function Register() {
     } catch (e) { setErr(e); }
   };
 
-  const set = (k) => (e) => setFilters((f) => ({ ...f, [k]: e.target.value }));
+  // a changed filter invalidates the selection (rows may no longer be
+  // visible) and resets paging
+  const set = (k) => (e) => {
+    setFilters((f) => ({ ...f, [k]: e.target.value }));
+    setSelected(new Set());
+    setLimit(500);
+  };
 
   return (
     <div className="p-4" data-testid="screen-register">

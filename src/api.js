@@ -15,7 +15,7 @@ export async function rpc(method, args) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ method, args }),
       });
-    } catch (e) {
+    } catch {
       const err = new Error('Cannot reach the Ledger server');
       err.unreachable = true;
       throw err;

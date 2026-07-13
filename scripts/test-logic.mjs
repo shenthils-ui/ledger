@@ -88,7 +88,7 @@ const boot = api.call('getBootstrap');
 const subs = boot.categories.find((c) => c.name === 'Subscriptions');
 const telecom = api.call('queryTransactions', { search: 'telecom' }).rows[0];
 api.call('setTxnCategory', { txn_ids: [telecom.txn_id], category_id: subs.id, create_rule: { pattern: 'TELECOM BE' } });
-const manual = api.call('addManualTransaction', { account_id: acct.id, booking_date: '2026-07-05', amount_cents: -6420, counterparty: 'TELECOM BE' });
+api.call('addManualTransaction', { account_id: acct.id, booking_date: '2026-07-05', amount_cents: -6420, counterparty: 'TELECOM BE' });
 check(api.call('queryTransactions', { search: 'telecom' }).rows.every((t) => t.category_name === 'Subscriptions'),
   'manual add auto-categorized on insert by learned rule');
 throws(() => api.call('addRule', { match_type: 'regex', pattern: '([', category_id: subs.id }), 'invalid regex rule rejected');

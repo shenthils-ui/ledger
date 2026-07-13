@@ -32,11 +32,11 @@ function check(cond, name) {
   if (cond) { passed++; console.log(`  ok  ${name}`); }
   else { failed++; failures.push(name); console.log(`  FAIL ${name}`); }
 }
-function fatal(msg, err) {
-  console.error(`\nFATAL: ${msg}`);
-  if (err) console.error(err);
-  process.exit(1);
-}
+
+// ---------------------------------------------------------------- unit tests
+
+console.log('== Unit tests (shared logic over better-sqlite3) ==');
+execSync('node scripts/test-logic.mjs', { cwd: ROOT, stdio: 'inherit' });
 
 // ---------------------------------------------------------------- builds
 
@@ -139,7 +139,8 @@ ctxA.on('request', (r) => {
   allRequests.push(r.url());
   if (!r.url().startsWith(ORIGIN)) externalRequests.push(r.url());
 });
-pageA.on('pageerror', (e) => console.log('  [pageerror]', e.message));
+const pageErrors = [];
+pageA.on('pageerror', (e) => { pageErrors.push(e.message); console.log('  [pageerror]', e.message); });
 
 // --- boot + seed with zero external requests
 await pageA.goto(ORIGIN + BASE);
@@ -328,6 +329,7 @@ for (const [nav, testid] of [
 check(true, 'every screen renders (Overview, Register, Import, Rules, Settings)');
 check(externalRequests.length === 0,
   `entire standalone run made zero non-local requests (${allRequests.length} total, all ${ORIGIN})`);
+check(pageErrors.length === 0, `no uncaught page errors during the standalone run (${pageErrors.length})`);
 
 await ctxB.close();
 await ctxA.close();

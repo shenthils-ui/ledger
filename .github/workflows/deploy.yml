@@ -30,6 +30,12 @@ jobs:
 
       - run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
       # Base path is derived from the repo name so assets, the PWA manifest
       # (start_url/scope/share_target) and the router all live under
       # https://<user>.github.io/<repo>/

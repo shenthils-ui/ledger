@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { rpc } from '../api.js';
 import { useApp } from '../App.jsx';
 import { ErrorBanner, useDebounced } from '../components.jsx';
-import { formatCents } from '../../shared/util.js';
 
 const DEFAULT_MAPPING = {
   // Assumed default profile (editable, not fixed): semicolon delimiter, comma

@@ -14,7 +14,7 @@ import {
 import {
   normalizeText, stableHash, accountKey, parseAmountToCents, formatCents,
   parseDateWithFormat, todayIso, isoAddDays, isoDayDiff,
-  encodeBase64Url, decodeBase64Url, parseCsv, toCsv, randomDeviceId,
+  encodeBase64Url, decodeBase64Url, parseCsv, toCsv,
 } from './util.js';
 import { getMetaValue, setMetaValue, migrate } from './schema.js';
 
@@ -670,10 +670,9 @@ export function importRestock(db, { text }) {
 
 function parseRestockExport(text) {
   const src = String(text).trim();
-  let raw = null;
   if (src.startsWith('{') || src.startsWith('[')) {
     const j = JSON.parse(src);
-    raw = Array.isArray(j) ? j : (j.purchases || j.restock_purchases || []);
+    const raw = Array.isArray(j) ? j : (j.purchases || j.restock_purchases || []);
     return raw.map(normalizeRestockItem);
   }
   // CSV with header
