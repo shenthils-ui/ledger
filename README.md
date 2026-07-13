@@ -9,6 +9,11 @@ payees categorize themselves through learned rules.
 **No cloud, no accounts, no external servers, no analytics, no network calls at
 runtime.** All data stays on your own devices.
 
+**Documentation:** [Quick start](docs/QUICKSTART.md) ·
+[Installation](docs/INSTALL.md) · [Configuration](docs/CONFIGURATION.md) ·
+[User guide](docs/USER_GUIDE.md) · [Developer guide](docs/DEVELOPER_GUIDE.md) ·
+[Troubleshooting](docs/TROUBLESHOOTING.md) · [Changelog](CHANGELOG.md)
+
 One codebase, two ways to run it:
 
 1. **On a Windows laptop** — a small local server + SQLite database, started by
@@ -145,10 +150,12 @@ dates never change after insert.
 ```bash
 npm install
 npm run dev                # dev server (server-backed mode needs `npm run serve` too)
+npm test                   # unit tests for the shared data layer (<2s)
+npm run lint               # ESLint
 npm run build              # server-build frontend  -> dist/
 npm run build:standalone   # standalone PWA        -> dist-standalone/
 npm run serve              # start the Express server (serves dist/)
-npm run verify             # full Playwright verification of BOTH builds
+npm run verify             # unit tests + full Playwright verification of BOTH builds
 npm run icons              # regenerate PNG app icons
 ```
 
