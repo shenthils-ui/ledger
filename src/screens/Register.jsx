@@ -23,10 +23,11 @@ export default function Register() {
   const [expandedBasket, setExpandedBasket] = useState(null); // {txn_id, items, match}
 
   const debouncedSearch = useDebounced(filters.search, 250);
+  const [limit, setLimit] = useState(500);
 
   const load = useCallback(async () => {
     try {
-      const f = {};
+      const f = { limit };
       if (filters.account_id) f.account_id = Number(filters.account_id);
       if (filters.owner_label) f.owner_label = filters.owner_label;
       if (filters.category_id) f.category_id = filters.category_id === 'none' ? 'none' : Number(filters.category_id);
@@ -34,9 +35,15 @@ export default function Register() {
       if (debouncedSearch) f.search = debouncedSearch;
       setData(await rpc('queryTransactions', f));
     } catch (e) { setErr(e); }
-  }, [filters.account_id, filters.owner_label, filters.category_id, filters.month, debouncedSearch]);
+  }, [filters.account_id, filters.owner_label, filters.category_id, filters.month, debouncedSearch, limit]);
 
   useEffect(() => { load(); }, [load]);
+
+  // a changed filter invalidates the selection (rows may no longer be visible)
+  useEffect(() => {
+    setSelected(new Set());
+    setLimit(500);
+  }, [filters.account_id, filters.owner_label, filters.category_id, filters.month, debouncedSearch]);
 
   const owners = useMemo(
     () => [...new Set(boot.accounts.map((a) => a.owner_label).filter(Boolean))],
@@ -197,6 +204,15 @@ export default function Register() {
           <div className="card text-sm text-slate-500 text-center py-8">
             No transactions match. Import a bank statement on the Import tab.
           </div>
+        )}
+        {data.rows.length < data.total && (
+          <button
+            className="btn-secondary w-full"
+            onClick={() => setLimit((l) => l + 500)}
+            data-testid="load-more-btn"
+          >
+            Show more ({data.total - data.rows.length} remaining)
+          </button>
         )}
       </div>
 

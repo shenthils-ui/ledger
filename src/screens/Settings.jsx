@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { rpc } from '../api.js';
 import { useApp } from '../App.jsx';
-import { ErrorBanner, Modal, downloadText, shareText } from '../components.jsx';
+import { ErrorBanner, Modal, ShareBundleModal, downloadText, shareText } from '../components.jsx';
 import { todayIso } from '../../shared/util.js';
 
 export default function Settings() {
@@ -171,17 +171,7 @@ export default function Settings() {
         </Modal>
       )}
 
-      {shareModal && (
-        <Modal title="Sync bundle ready" onClose={() => setShareModal(null)}>
-          <p className="text-sm text-slate-600 mb-2">
-            {shareModal.outcome === 'shared' && 'Sent via the share sheet.'}
-            {shareModal.outcome === 'copied' && 'Copied to clipboard — paste it into WhatsApp to your partner.'}
-            {shareModal.outcome === 'cancelled' && 'Share cancelled. You can copy the text below instead.'}
-            {shareModal.outcome === 'manual' && 'Copy the text below and send it to your partner.'}
-          </p>
-          <textarea readOnly className="input h-32 text-xs font-mono" value={shareModal.text} data-testid="sync-bundle-text" onFocus={(e) => e.target.select()} />
-        </Modal>
-      )}
+      {shareModal && <ShareBundleModal bundle={shareModal} onClose={() => setShareModal(null)} />}
     </div>
   );
 }

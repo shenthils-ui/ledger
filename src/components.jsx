@@ -19,9 +19,17 @@ export function parseUserAmount(s) {
 }
 
 export function Modal({ title, onClose, children, wide = false }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
   return (
     <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/40" onClick={onClose}>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         className={`bg-white w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'} max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-4 shadow-xl`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -100,6 +108,38 @@ export async function shareText(text) {
   } catch {
     return 'manual';
   }
+}
+
+// WhatsApp truncates extremely long messages; past ~60k characters a full
+// backup file is the safer way to move data.
+const BUNDLE_SIZE_WARN_CHARS = 60000;
+
+export function ShareBundleModal({ bundle, onClose }) {
+  return (
+    <Modal title="Sync bundle ready" onClose={onClose}>
+      <p className="text-sm text-slate-600 mb-2">
+        {bundle.outcome === 'shared' && 'Sent via the share sheet.'}
+        {bundle.outcome === 'copied' && 'Copied to clipboard — paste it into WhatsApp to your partner.'}
+        {bundle.outcome === 'cancelled' && 'Share cancelled. You can copy the text below instead.'}
+        {bundle.outcome === 'manual' && 'Copy the text below and send it to your partner.'}
+        {' '}It contains {bundle.txn_count} transactions from the last 120 days.
+      </p>
+      {bundle.text.length > BUNDLE_SIZE_WARN_CHARS && (
+        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2">
+          This bundle is unusually large and some messaging apps may truncate it.
+          If it fails to apply on the other phone, move a full backup file instead
+          (Settings → Download full backup).
+        </p>
+      )}
+      <textarea
+        readOnly
+        className="input h-32 text-xs font-mono"
+        value={bundle.text}
+        data-testid="sync-bundle-text"
+        onFocus={(e) => e.target.select()}
+      />
+    </Modal>
+  );
 }
 
 export function ErrorBanner({ error, onDismiss }) {

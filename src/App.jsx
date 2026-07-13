@@ -125,6 +125,15 @@ function FirstLaunchName({ onDone }) {
       onDone();
     } catch (e) { setErr(e); }
   };
+  const restore = async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    e.target.value = '';
+    try {
+      await rpc('importBackup', { backup: await f.text() });
+      onDone();
+    } catch (er) { setErr(er); }
+  };
   return (
     <div className="min-h-screen flex items-center justify-center p-6">
       <div className="card w-full max-w-md">
@@ -144,6 +153,12 @@ function FirstLaunchName({ onDone }) {
         <button className="btn w-full" onClick={save} disabled={!name.trim()} data-testid="fl-name-save">
           Continue
         </button>
+        <div className="text-center mt-4 pt-4 border-t border-slate-100">
+          <label className="text-sm font-semibold text-green-800 cursor-pointer">
+            Replacing a device? Restore from a backup file instead
+            <input type="file" accept=".json,application/json" className="hidden" onChange={restore} data-testid="fl-restore-file" />
+          </label>
+        </div>
       </div>
     </div>
   );

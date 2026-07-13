@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { rpc } from '../api.js';
 import { useApp } from '../App.jsx';
-import { Money, Modal, ErrorBanner, shareText } from '../components.jsx';
+import { Money, ErrorBanner, ShareBundleModal, shareText } from '../components.jsx';
 import { formatCents } from '../../shared/util.js';
 
 export default function Overview() {
@@ -81,7 +81,10 @@ export default function Overview() {
       <div className="card mb-4">
         <h2 className="font-bold mb-3">Spending by category</h2>
         {ov.expense_breakdown.length === 0 && (
-          <p className="text-sm text-slate-500">No spending this month. Import a bank statement to get started.</p>
+          <p className="text-sm text-slate-500">
+            No spending recorded for this month yet.{' '}
+            <Link to="/import" className="font-semibold text-green-800 underline">Import a bank statement</Link> to get started.
+          </p>
         )}
         <div className="space-y-2">
           {ov.expense_breakdown.map((r) => (
@@ -147,24 +150,7 @@ export default function Overview() {
 
       <PeersFooter peers={boot.peers} />
 
-      {shareModal && (
-        <Modal title="Sync bundle ready" onClose={() => setShareModal(null)}>
-          <p className="text-sm text-slate-600 mb-2">
-            {shareModal.outcome === 'shared' && 'Sent via the share sheet.'}
-            {shareModal.outcome === 'copied' && 'Copied to clipboard — paste it into WhatsApp to your partner.'}
-            {shareModal.outcome === 'cancelled' && 'Share cancelled. You can copy the text below instead.'}
-            {shareModal.outcome === 'manual' && 'Copy the text below and send it to your partner.'}
-            {' '}It contains {shareModal.txn_count} transactions from the last 120 days.
-          </p>
-          <textarea
-            readOnly
-            className="input h-32 text-xs font-mono"
-            value={shareModal.text}
-            data-testid="sync-bundle-text"
-            onFocus={(e) => e.target.select()}
-          />
-        </Modal>
-      )}
+      {shareModal && <ShareBundleModal bundle={shareModal} onClose={() => setShareModal(null)} />}
     </div>
   );
 }
