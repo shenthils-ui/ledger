@@ -54,8 +54,20 @@ export function parseAmountToCents(raw, decimalSep = ',', thousandsSep = '.') {
   if (s.startsWith('-')) { sign = -1; s = s.slice(1).trim(); }
   else if (s.startsWith('+')) { s = s.slice(1).trim(); }
   if (thousandsSep === ' ') s = s.replace(/\s/g, '');
-  else if (thousandsSep) s = s.split(thousandsSep).join('');
-  else s = s.replace(/\s/g, '');
+  else if (thousandsSep) {
+    // Guard against a mis-configured separator silently inflating amounts
+    // 100x (e.g. "12.50" read with dot-thousands -> 1250). A thousands
+    // separator must group digits in threes; anything else is an error the
+    // preview should surface, not a number to swallow.
+    if (s.includes(thousandsSep)) {
+      const intCandidate = decimalSep && s.includes(decimalSep)
+        ? s.slice(0, s.lastIndexOf(decimalSep))
+        : s;
+      const sep = escapeRegex(thousandsSep);
+      if (!new RegExp(`^\\d{1,3}(${sep}\\d{3})*$`).test(intCandidate)) return null;
+    }
+    s = s.split(thousandsSep).join('');
+  } else s = s.replace(/\s/g, '');
   let intPart = s;
   let fracPart = '';
   if (decimalSep && s.includes(decimalSep)) {

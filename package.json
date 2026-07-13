@@ -4,7 +4,12 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Local-first, privacy-first family budgeting app. One codebase, two builds: local server (Windows) and standalone PWA (Android).",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
+    "test": "node scripts/test-logic.mjs",
+    "lint": "eslint .",
     "dev": "vite",
     "build": "vite build",
     "build:standalone": "vite build --mode standalone",

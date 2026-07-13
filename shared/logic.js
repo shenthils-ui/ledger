@@ -20,6 +20,16 @@ import { getMetaValue, setMetaValue, migrate } from './schema.js';
 
 function nowIso() { return new Date().toISOString(); }
 
+// SQLite caps the number of bound parameters per statement; large imports
+// (e.g. seeding years of history from an old sheet) must not hit it.
+const SQL_PARAM_CHUNK = 400;
+
+function chunked(arr, size = SQL_PARAM_CHUNK) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
 function nextTxnId(db) {
   const deviceId = getMetaValue(db, 'device_id');
   const counter = parseInt(getMetaValue(db, 'txn_counter') || '0', 10) + 1;
@@ -208,8 +218,11 @@ export function applyRulesToUncategorized(db, txnIds = null) {
   if (rules.length === 0) return 0;
   let txns;
   if (txnIds && txnIds.length > 0) {
-    const placeholders = txnIds.map(() => '?').join(',');
-    txns = db.prepare(`SELECT * FROM transactions WHERE category_id IS NULL AND txn_id IN (${placeholders})`).all(...txnIds);
+    txns = [];
+    for (const batch of chunked(txnIds)) {
+      const placeholders = batch.map(() => '?').join(',');
+      txns.push(...db.prepare(`SELECT * FROM transactions WHERE category_id IS NULL AND txn_id IN (${placeholders})`).all(...batch));
+    }
   } else {
     txns = db.prepare('SELECT * FROM transactions WHERE category_id IS NULL').all();
   }
@@ -364,8 +377,10 @@ export function importBank(db, { text, mapping, account_id, bank_label = null, p
 
   const autoCategorized = applyRulesToUncategorized(db, newIds);
   const savedProfileId = saveOrUpdateProfile(db, { mapping, bank_label, profile_id, account_id, first_line });
-  const uncategorized = newIds.length === 0 ? 0
-    : db.prepare(`SELECT COUNT(*) AS c FROM transactions WHERE category_id IS NULL AND txn_id IN (${newIds.map(() => '?').join(',')})`).all(...newIds)[0].c;
+  let uncategorized = 0;
+  for (const batch of chunked(newIds)) {
+    uncategorized += db.prepare(`SELECT COUNT(*) AS c FROM transactions WHERE category_id IS NULL AND txn_id IN (${batch.map(() => '?').join(',')})`).get(...batch).c;
+  }
   return { imported, duplicates, skipped, auto_categorized: autoCategorized, uncategorized, profile_id: savedProfileId };
 }
 
@@ -520,11 +535,14 @@ export function markTransfer(db, { txn_ids }) {
 }
 
 export function unmarkTransfer(db, { txn_ids }) {
+  // Also clear the "Internal transfer" category that markTransfer assigned —
+  // otherwise the row would re-enter the totals under a transfer category.
   const run = db.transaction(() => {
-    const upd = db.prepare('UPDATE transactions SET is_transfer = 0, transfer_group = NULL WHERE txn_id = ?');
+    const upd = db.prepare('UPDATE transactions SET is_transfer = 0, transfer_group = NULL, category_id = NULL WHERE txn_id = ?');
     for (const id of txn_ids) upd.run(id);
   });
   run();
+  applyRulesToUncategorized(db, txn_ids);
   return { updated: txn_ids.length };
 }
 
@@ -973,7 +991,12 @@ export function importBackup(db, { backup }) {
     for (const t of BACKUP_TABLES) {
       const rows = b.data[t] || [];
       if (rows.length === 0) continue;
-      const cols = Object.keys(rows[0]);
+      // Column names come from the backup file: accept only real columns of
+      // this table (never interpolate untrusted names into SQL), and ignore
+      // extras so backups from a newer schema still restore what they can.
+      const allowed = new Set(db.pragma(`table_info(${t})`).map((c) => c.name));
+      const cols = Object.keys(rows[0]).filter((c) => allowed.has(c));
+      if (cols.length === 0) throw new Error(`Backup table "${t}" has no recognizable columns`);
       const ins = db.prepare(`INSERT INTO ${t} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`);
       for (const row of rows) ins.run(...cols.map((c) => row[c]));
     }
@@ -992,10 +1015,16 @@ export function importBackup(db, { backup }) {
 // CSV export of the register with the current filters applied.
 export function exportRegisterCsv(db, filters = {}) {
   const { rows } = queryTransactions(db, { ...filters, limit: 1000000, offset: 0 });
+  // Spreadsheet formula-injection guard: a payee like "=HYPERLINK(...)" must
+  // open in Excel/Sheets as text, not execute. Applied to text fields only.
+  const text = (v) => {
+    const s = v == null ? '' : String(v);
+    return /^[=@+\t\r]/.test(s) ? `'${s}` : s;
+  };
   const header = ['Date', 'Account', 'Owner', 'Counterparty', 'Description', 'Amount (EUR)', 'Category', 'Tag', 'Transfer'];
   const body = rows.map((t) => [
-    t.booking_date, t.account_name, t.owner_label, t.counterparty, t.description,
-    formatCents(t.amount_cents, { withSymbol: false }), t.category_name || '', t.tag || '',
+    t.booking_date, text(t.account_name), text(t.owner_label), text(t.counterparty), text(t.description),
+    formatCents(t.amount_cents, { withSymbol: false }), text(t.category_name || ''), text(t.tag || ''),
     t.is_transfer ? 'yes' : '',
   ]);
   return { csv: toCsv([header, ...body], ';'), row_count: rows.length };
@@ -1059,9 +1088,11 @@ export function createApi(db) {
   };
   return {
     call(method, args) {
-      const fn = methods[method];
-      if (!fn) throw new Error(`Unknown API method: ${method}`);
-      return fn(args ?? {});
+      // hasOwn guard: "constructor" etc. must not resolve via the prototype
+      if (typeof method !== 'string' || !Object.hasOwn(methods, method)) {
+        throw new Error(`Unknown API method: ${method}`);
+      }
+      return methods[method](args ?? {});
     },
     methods,
   };
